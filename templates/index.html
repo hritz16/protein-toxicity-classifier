@@ -1,0 +1,241 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Protein Toxicity Predictor</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #0f0f1a;
+            color: #ffffff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.2rem;
+            color: #00d4aa;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            color: #888;
+            font-size: 1rem;
+        }
+
+        .card {
+            background: #1a1a2e;
+            border: 1px solid #2a2a4a;
+            border-radius: 16px;
+            padding: 40px;
+            width: 100%;
+            max-width: 700px;
+            margin-bottom: 30px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 10px;
+            color: #00d4aa;
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        textarea {
+            width: 100%;
+            height: 150px;
+            background: #0f0f1a;
+            border: 1px solid #2a2a4a;
+            border-radius: 10px;
+            color: #ffffff;
+            font-size: 0.95rem;
+            padding: 15px;
+            resize: vertical;
+            font-family: monospace;
+            outline: none;
+            transition: border 0.3s;
+        }
+
+        textarea:focus {
+            border-color: #00d4aa;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            margin-top: 20px;
+            background: #00d4aa;
+            color: #0f0f1a;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background: #00b894;
+        }
+
+        .result-card {
+            width: 100%;
+            max-width: 700px;
+            border-radius: 16px;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .toxic {
+            background: #2d0000;
+            border: 2px solid #ff4444;
+        }
+
+        .nontoxic {
+            background: #002d1a;
+            border: 2px solid #00d4aa;
+        }
+
+        .error-card {
+            background: #2d1a00;
+            border: 2px solid #ffaa00;
+            border-radius: 16px;
+            padding: 20px;
+            width: 100%;
+            max-width: 700px;
+            text-align: center;
+            color: #ffaa00;
+        }
+
+        .result-label {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 10px;
+        }
+
+        .toxic .result-label   { color: #ff4444; }
+        .nontoxic .result-label { color: #00d4aa; }
+
+        .confidence {
+            font-size: 1rem;
+            color: #aaa;
+            margin-bottom: 20px;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            margin-top: 20px;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+
+        .toxic .stat-value    { color: #ff4444; }
+        .nontoxic .stat-value { color: #00d4aa; }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: #888;
+            margin-top: 4px;
+        }
+
+        .seq-info {
+            margin-top: 20px;
+            font-size: 0.85rem;
+            color: #666;
+            word-break: break-all;
+            font-family: monospace;
+        }
+
+        .footer {
+            margin-top: 40px;
+            text-align: center;
+            color: #444;
+            font-size: 0.85rem;
+        }
+
+        .footer a {
+            color: #00d4aa;
+            text-decoration: none;
+        }
+
+        .badge {
+            display: inline-block;
+            background: #2a2a4a;
+            color: #00d4aa;
+            border-radius: 20px;
+            padding: 4px 14px;
+            font-size: 0.8rem;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>Protein Toxicity Predictor</h1>
+        <p>Enter a protein sequence to predict whether it is toxic or non-toxic</p>
+        <br>
+        <span class="badge">Random Forest Model | 88% Accuracy | 25 Features</span>
+    </div>
+
+    <div class="card">
+        <form method="POST">
+            <label>Protein Sequence (single letter amino acid code)</label>
+            <textarea name="sequence" placeholder="Enter protein sequence here e.g. MKFLVNVALVFMVVSIAASSSDCSTEGVIHECEEGFMK...">{% if result and not result.error %}{{ result.sequence }}{% endif %}</textarea>
+            <button type="submit">Predict Toxicity</button>
+        </form>
+    </div>
+
+    {% if result %}
+        {% if result.error %}
+            <div class="error-card">
+                <strong>Error:</strong> {{ result.error }}
+            </div>
+        {% else %}
+            <div class="result-card {% if result.label == 'TOXIC' %}toxic{% else %}nontoxic{% endif %}">
+                <div class="result-label">{{ result.label }}</div>
+                <div class="confidence">{{ result.confidence }}</div>
+                <div class="stats">
+                    <div class="stat">
+                        <div class="stat-value">{{ result.toxic_prob }}%</div>
+                        <div class="stat-label">Toxic Probability</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value">{{ result.nontoxic_prob }}%</div>
+                        <div class="stat-label">Non-Toxic Probability</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value">{{ result.length }}</div>
+                        <div class="stat-label">Sequence Length</div>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    {% endif %}
+
+    <div class="footer">
+        <p>Built by <a href="https://github.com/hritz16" target="_blank">Hrithik Rai</a> | MSc Bioinformatics | Minor Project 2026</p>
+    </div>
+
+</body>
+</html>
